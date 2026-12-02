@@ -256,13 +256,13 @@ public class MainTeleop extends LinearOpMode {
             boolean rB = gamepad1.right_bumper;
 
             if (rB) {
-                frontIntake.setPower(1);
+                frontIntake.setPower(-1);
                 if (!outtaking) {
                     middleIntake.setPower(-1);
                     backIntake.setPower(-1);
                 }
             } else if (lB) {
-                frontIntake.setPower(-1);
+                frontIntake.setPower(1);
                 if (!outtaking) {
                     middleIntake.setPower(1);
                     backIntake.setPower(0);

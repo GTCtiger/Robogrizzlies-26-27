@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.autos;
 
 import static com.pedropathing.api.Paths.curve;
+import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -31,7 +32,7 @@ public class Park extends OpMode {
     private final Pose startPose = p.of(133, 8.75, 90);
     private final Pose parkPose = p.of(133, 24, 90);
     private Path park() {
-        return curve(startPose, parkPose).heading(Interpolator.linear(startPose, parkPose));
+        return line(startPose, parkPose).heading(Interpolator.linear(startPose, parkPose));
     }
     private Command autoRoutine() {
         return sequential(
