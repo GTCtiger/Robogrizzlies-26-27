@@ -69,7 +69,7 @@ public class MainTeleop extends LinearOpMode {
     // Launcher encoder/velocity tuning
     private static final double LAUNCHER_TICKS_PER_REV = 28.0;
     // target RPMs (tune these)
-    private static final double TARGET_RPM = 4600.0;
+    private static final double TARGET_RPM = 3900.0;
 
     // Battery + launcher velocity compensation
     private static final double NOMINAL_VOLTAGE = 12.0;
@@ -78,12 +78,12 @@ public class MainTeleop extends LinearOpMode {
 
     // "At speed" logic
     private final ElapsedTime rpmStableTimer = new ElapsedTime();
-    private static final long STABLE_MS = 100;           // must be at speed this long before feeding
+    private static final long STABLE_MS = 300;           // must be at speed this long before feeding
     private static final double RPM_TOL_FRAC = 0.05;     // +/-3% window around target
 
     // Feeder behavior (intermediate intakes that push a ball into the launcher)
-    private static final double FEED_POWER = 1.0;       // tune (0.6–1.0)
-    private static final long FEED_MS = 3000;
+    private static final double FEED_POWER = 0.8;       // tune (0.6–1.0)
+    private static final long FEED_MS = 4000;
 
     // when this fraction of target is reached we consider it spun up
     private static final double VEL_THRESHOLD_FRAC = 0.90;
@@ -110,7 +110,7 @@ public class MainTeleop extends LinearOpMode {
     // Feedforward (kS + kF * target) supplies the power needed to HOLD speed; PID only
     // corrects what's left. Without feedforward, P has to supply all of it: low kP spins
     // up slowly and droops, high kP turns into bang-bang oscillation.
-    private static double LAUNCH_kP = 0.002;
+    private static double LAUNCH_kP = 0.0025;
     private static double LAUNCH_kI = 0.001;
     private static double LAUNCH_kD = 0.0;  // D on a noisy flywheel velocity reading just amplifies noise
 
@@ -264,8 +264,8 @@ public class MainTeleop extends LinearOpMode {
             } else if (lB) {
                 frontIntake.setPower(1);
                 if (!outtaking) {
-                    middleIntake.setPower(1);
-                    backIntake.setPower(0);
+                    middleIntake.setPower(0.75);
+                    backIntake.setPower(0.15);
                 }
             } else {
                 frontIntake.setPower(0);
