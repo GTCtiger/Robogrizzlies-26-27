@@ -56,6 +56,8 @@ public class MainTeleop extends LinearOpMode {
 
     // Shooter states
     private enum ShootState { IDLE, START, SPINUP, FIRE, RECOVER }
+    private int shotN = 0;
+    private int shotCycles = 5;
     private ShootState shootState = ShootState.IDLE; //initial shootstate
 
     private final ElapsedTime shootTimer = new ElapsedTime();
@@ -69,7 +71,7 @@ public class MainTeleop extends LinearOpMode {
     // Launcher encoder/velocity tuning
     private static final double LAUNCHER_TICKS_PER_REV = 28.0;
     // target RPMs (tune these)
-    private static final double TARGET_RPM = 3900.0;
+    private static final double TARGET_RPM = 4000.0;
 
     // Battery + launcher velocity compensation
     private static final double NOMINAL_VOLTAGE = 12.0;
@@ -82,8 +84,8 @@ public class MainTeleop extends LinearOpMode {
     private static final double RPM_TOL_FRAC = 0.05;     // +/-3% window around target
 
     // Feeder behavior (intermediate intakes that push a ball into the launcher)
-    private static final double FEED_POWER = 0.8;       // tune (0.6–1.0)
-    private static final long FEED_MS = 4000;
+    private static final double FEED_POWER = 0.85;       // tune (0.6–1.0)
+    private static final long FEED_MS = 8000;
 
     // when this fraction of target is reached we consider it spun up
     private static final double VEL_THRESHOLD_FRAC = 0.90;
@@ -544,6 +546,7 @@ public class MainTeleop extends LinearOpMode {
                 return;
 
             case START: {
+                shotN = 0;
                 outtaking = true;
 
                 // Single-shot: always use the "first shot" RPM
@@ -579,6 +582,7 @@ public class MainTeleop extends LinearOpMode {
 
                 telemetry.addData("launcherRPM", "%.0f / %.0f", getLauncherRPM(), targetRpm);
                 telemetry.addData("stableMs", "%.0f", rpmStableTimer.milliseconds());
+                shotN++;
                 break;
             }
 
@@ -589,7 +593,12 @@ public class MainTeleop extends LinearOpMode {
                     middleIntake.setPower(0);
 
                     shootTimer.reset();
-                    shootState = ShootState.RECOVER;
+                    if (shotN < 3){
+                        shootState = ShootState.SPINUP;
+                    }
+                    else {
+                        shootState = ShootState.RECOVER;
+                    }
                 }
                 break;
             }
