@@ -61,7 +61,7 @@ public class Auto extends OpMode {
         return sequential(
         instant(() -> launcher.setPower(-0.9)),
         waitMs(500),
-        instant(() -> middleIntake.setPower(-1)),
+        instant(() -> middleIntake.setPower(1)),
         instant(() -> backIntake.setPower(-1)),
         waitMs(5000),
         instant(() -> middleIntake.setPower(0)),
@@ -72,8 +72,8 @@ public class Auto extends OpMode {
 
     private Command intakeSequence() {
         return sequential(
-        instant(() -> frontIntake.setPower(-1)),
-        instant(() -> middleIntake.setPower(-1))
+        instant(() -> frontIntake.setPower(1)),
+        instant(() -> middleIntake.setPower(1))
         );
     }
 

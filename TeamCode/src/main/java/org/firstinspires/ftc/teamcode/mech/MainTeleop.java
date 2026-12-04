@@ -67,11 +67,11 @@ public class MainTeleop extends LinearOpMode {
     private static final long FIRST_SPINUP_MS = 2000;
     private static final long NEXT_SPINUP_MS  = 700;
     private static final long FIRE_MS         = 1000;
-    private static final long RECOVER_MS      = 1000;
+    private static final long RECOVER_MS      = 1500;
     // Launcher encoder/velocity tuning
     private static final double LAUNCHER_TICKS_PER_REV = 28.0;
     // target RPMs (tune these)
-    private static final double TARGET_RPM = 4000.0;
+    private static final double TARGET_RPM = 4300.0;
 
     // Battery + launcher velocity compensation
     private static final double NOMINAL_VOLTAGE = 12.0;
@@ -85,7 +85,7 @@ public class MainTeleop extends LinearOpMode {
 
     // Feeder behavior (intermediate intakes that push a ball into the launcher)
     private static final double FEED_POWER = 0.85;       // tune (0.6–1.0)
-    private static final long FEED_MS = 8000;
+    private static final long FEED_MS = 1000;
 
     // when this fraction of target is reached we consider it spun up
     private static final double VEL_THRESHOLD_FRAC = 0.90;
@@ -267,7 +267,7 @@ public class MainTeleop extends LinearOpMode {
                 frontIntake.setPower(1);
                 if (!outtaking) {
                     middleIntake.setPower(0.75);
-                    backIntake.setPower(0.15);
+                    backIntake.setPower(-0.15);
                 }
             } else {
                 frontIntake.setPower(0);
