@@ -80,7 +80,7 @@ public class MainTeleop extends LinearOpMode {
 
     // "At speed" logic
     private final ElapsedTime rpmStableTimer = new ElapsedTime();
-    private static final long STABLE_MS = 300;           // must be at speed this long before feeding
+    private static final long STABLE_MS = 500;           // must be at speed this long before feeding
     private static final double RPM_TOL_FRAC = 0.05;     // +/-3% window around target
 
     // Feeder behavior (intermediate intakes that push a ball into the launcher)
