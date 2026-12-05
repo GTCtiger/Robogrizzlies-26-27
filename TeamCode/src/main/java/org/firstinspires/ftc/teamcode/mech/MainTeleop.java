@@ -554,7 +554,9 @@ public class MainTeleop extends LinearOpMode {
                 double targetRpm = TARGET_RPM;
                 boolean atSpeed = launcherAtSpeed(targetRpm);
                 boolean stableEnough = atSpeed && rpmStableTimer.milliseconds() >= STABLE_MS;
-
+                if (!atSpeed) {
+                    rpmStableTimer.reset(); // must be continuously stable
+                }
                 if (stableEnough) {
                     backIntake.setPower(FEED_POWER);
                     middleIntake.setPower(FEED_POWER);
