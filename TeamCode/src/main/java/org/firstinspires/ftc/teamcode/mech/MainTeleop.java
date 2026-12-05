@@ -71,7 +71,7 @@ public class MainTeleop extends LinearOpMode {
     // Launcher encoder/velocity tuning
     private static final double LAUNCHER_TICKS_PER_REV = 28.0;
     // target RPMs (tune these)
-    private static final double TARGET_RPM = 4300.0;
+    private static final double TARGET_RPM = 3700.0;
 
     // Battery + launcher velocity compensation
     private static final double NOMINAL_VOLTAGE = 12.0;
@@ -111,7 +111,7 @@ public class MainTeleop extends LinearOpMode {
     // up slowly and droops, high kP turns into bang-bang oscillation.
     private static double LAUNCH_kP = 0.0025;
     private static double LAUNCH_kI = 0.001;
-    private static double LAUNCH_kD = 0.001;  // D on a noisy flywheel velocity reading just amplifies noise
+    private static double LAUNCH_kD = 0.00;  // D on a noisy flywheel velocity reading just amplifies noise
 
     // Run the "Launcher FF Tuner" OpMode and paste its kS/kF here.
     // kF <= 0 auto-computes 1 / (max ticks/sec) from the configured motor type.
@@ -533,6 +533,8 @@ public class MainTeleop extends LinearOpMode {
 
                 boolean stableEnough = atSpeed && rpmStableTimer.milliseconds() >= STABLE_MS;
                 boolean timedOut = shootTimer.milliseconds() >= needed;
+                backIntake.setPower(-0.15);
+                middleIntake.setPower(0.15);
 
                 if (stableEnough || timedOut) {
                     // Feed one ball into the launcher
@@ -545,7 +547,6 @@ public class MainTeleop extends LinearOpMode {
 
                 telemetry.addData("launcherRPM", "%.0f / %.0f", getLauncherRPM(), targetRpm);
                 telemetry.addData("stableMs", "%.0f", rpmStableTimer.milliseconds());
-                shotN++;
                 break;
             }
 
@@ -566,17 +567,20 @@ public class MainTeleop extends LinearOpMode {
                     middleIntake.setPower(0.15);
                 }
                 if (shootTimer.milliseconds() >= FEED_MS) {
-                    backIntake.setPower(0);
-                    middleIntake.setPower(0);
-
                     shootTimer.reset();
                     if (shotN < shotCycles){
                         shootState = ShootState.SPINUP;
+                        shotN++;
                     }
                     else {
                         shootState = ShootState.RECOVER;
+                        backIntake.setPower(0);
+                        middleIntake.setPower(0);
                     }
                 }
+                telemetry.addData("launcherRPM", "%.0f / %.0f", getLauncherRPM(), targetRpm);
+                telemetry.addData("stableMs", "%.0f", rpmStableTimer.milliseconds());
+                telemetry.addData("duringshootingstableenough?", stableEnough);
                 break;
             }
 
