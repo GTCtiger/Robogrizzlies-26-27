@@ -84,11 +84,8 @@ public class MainTeleop extends LinearOpMode {
     private static final double RPM_TOL_FRAC = 0.05;     // +/-3% window around target
 
     // Feeder behavior (intermediate intakes that push a ball into the launcher)
-    private static final double FEED_POWER = 0.85;       // tune (0.6–1.0)
-    private static final long FEED_MS = 1000;
-
-    // when this fraction of target is reached we consider it spun up
-    private static final double VEL_THRESHOLD_FRAC = 0.90;
+    private static final double FEED_POWER = 0.5;       // tune (0.6–1.0)
+    private static final long FEED_MS = 600;
 
     // runtime fields
     private double currentTargetVel = 0.0;
@@ -114,7 +111,7 @@ public class MainTeleop extends LinearOpMode {
     // up slowly and droops, high kP turns into bang-bang oscillation.
     private static double LAUNCH_kP = 0.0025;
     private static double LAUNCH_kI = 0.001;
-    private static double LAUNCH_kD = 0.0;  // D on a noisy flywheel velocity reading just amplifies noise
+    private static double LAUNCH_kD = 0.001;  // D on a noisy flywheel velocity reading just amplifies noise
 
     // Run the "Launcher FF Tuner" OpMode and paste its kS/kF here.
     // kF <= 0 auto-computes 1 / (max ticks/sec) from the configured motor type.
@@ -267,7 +264,8 @@ public class MainTeleop extends LinearOpMode {
                 frontIntake.setPower(1);
                 if (!outtaking) {
                     middleIntake.setPower(0.75);
-                    backIntake.setPower(-0.15);
+                    backIntake.setPower(-0.25);
+                    launcher.setPower(-0.2);
                 }
             } else {
                 frontIntake.setPower(0);
@@ -427,41 +425,6 @@ public class MainTeleop extends LinearOpMode {
 
     // Builds the order array,
     // fallback to [0,1,2]
-    private int[] computeShotOrder(List<String> ballcols, int p) {
-        // Default fallback
-        int[] fallback = new int[] {0, 1, 2};
-
-        List<Integer> poslist = new ArrayList<>();
-        poslist.add(0); poslist.add(0); poslist.add(0);
-
-        boolean greenFound = false;
-        int purple = 0;
-
-        for (int j = 0; j < 3; j++) {
-            String color = ballcols.get(j);
-
-            if ("green".equals(color) && !greenFound) {
-                poslist.set(p, j);
-                poslist.set((p + 1) % 3, (j + 1) % 3);
-                poslist.set((p + 2) % 3, (j + 2) % 3);
-                greenFound = true;
-                break;
-            } else if (("green".equals(color) && greenFound)) {
-                // randomizer condition
-                return fallback;
-            } else if ("purple".equals(color)) {
-                purple++;
-                if (purple > 2) return fallback; // reject 3 purples
-            } else {
-                return fallback; // unknown color string
-            }
-        }
-        if (!greenFound) return fallback;
-        // Convert to int[]
-        int[] order = new int[3];
-        for (int k = 0; k < 3; k++) order[k] = poslist.get(k);
-        return order;
-    }
 
     // Shooting States
     private void startShooting() {
@@ -588,12 +551,24 @@ public class MainTeleop extends LinearOpMode {
 
 
             case FIRE: {
+                double targetRpm = TARGET_RPM;
+                boolean atSpeed = launcherAtSpeed(targetRpm);
+                boolean stableEnough = atSpeed && rpmStableTimer.milliseconds() >= STABLE_MS;
+
+                if (stableEnough) {
+                    backIntake.setPower(FEED_POWER);
+                    middleIntake.setPower(FEED_POWER);
+                }
+                else {
+                    backIntake.setPower(-0.15);
+                    middleIntake.setPower(0.15);
+                }
                 if (shootTimer.milliseconds() >= FEED_MS) {
                     backIntake.setPower(0);
                     middleIntake.setPower(0);
 
                     shootTimer.reset();
-                    if (shotN < 3){
+                    if (shotN < shotCycles){
                         shootState = ShootState.SPINUP;
                     }
                     else {
