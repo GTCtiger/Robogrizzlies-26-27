@@ -5,6 +5,9 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Takes Limelight snapshots automatically, only while the robot is driving.
@@ -14,9 +17,15 @@ import java.util.Locale;
  * snapshot each time enough drive time has built up. When every drive motor is at 0
  * power (robot sitting still), nothing is captured.
  *
+ * Limelight3A.captureSnapshot() is a blocking HTTP request (the Limelight saves a JPEG
+ * before it answers). Running it on the OpMode thread froze the whole control loop,
+ * with the drive motors stuck at their last power, which wrecked chassis aiming. So
+ * captures run on a background thread, one at a time, and update() never waits.
+ *
  * Usage in a TeleOp:
  *   init():  snaps = new SnapshotCollector(limelight, "LM2", leftFront, rightFront, leftRear, rightRear);
  *   loop():  snaps.update();   // AFTER your drive code has set the motor powers
+ *   end:     snaps.stop();
  */
 public class SnapshotCollector {
 
@@ -42,8 +51,16 @@ public class SnapshotCollector {
     private final ElapsedTime loopTimer = new ElapsedTime();
     private double driveAmount = 0;   // built-up drive time since the last snapshot
     private double lastPower = 0;
-    private int count = 0;
-    private String lastTry = "not tried yet";
+    // Written by the capture thread, read by the OpMode thread.
+    private volatile int count = 0;
+    private volatile String lastTry = "not tried yet";
+
+    private final AtomicBoolean captureInFlight = new AtomicBoolean(false);
+    private final ExecutorService captureThread = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "SnapshotCollector");
+        t.setDaemon(true);
+        return t;
+    });
 
     /**
      * @param limelight the started Limelight3A
@@ -72,17 +89,39 @@ public class SnapshotCollector {
         if (lastPower < STILL_POWER) return;          // sitting still: no pictures
         driveAmount += dt * lastPower;
 
-        if (driveAmount >= DRIVE_S && sinceSnap.seconds() >= MIN_GAP_S) {
-            String name = String.format(Locale.US, "%s_%03d", prefix, count);
-            if (limelight.captureSnapshot(name)) {
-                count++;
-                lastTry = "saved " + name;
-                driveAmount = 0;
-                sinceSnap.reset();
-            } else {
-                lastTry = "FAILED " + name + " (Limelight said no)";
+        if (driveAmount >= DRIVE_S && sinceSnap.seconds() >= MIN_GAP_S
+                && captureInFlight.compareAndSet(false, true)) {
+            // Only one capture runs at a time, so count can't change until this one finishes.
+            final String name = String.format(Locale.US, "%s_%03d", prefix, count);
+            driveAmount = 0;
+            sinceSnap.reset();
+            lastTry = "saving " + name;
+            try {
+                captureThread.execute(() -> {
+                    try {
+                        if (limelight.captureSnapshot(name)) {
+                            count++;
+                            lastTry = "saved " + name;
+                        } else {
+                            lastTry = "FAILED " + name + " (Limelight said no)";
+                        }
+                    } catch (RuntimeException e) {
+                        lastTry = "FAILED " + name + " (" + e.getClass().getSimpleName() + ")";
+                    } finally {
+                        captureInFlight.set(false);
+                    }
+                });
+            } catch (RuntimeException e) {   // executor already stopped
+                captureInFlight.set(false);
+                lastTry = "stopped";
             }
         }
+    }
+
+    /** Call when the OpMode ends. A capture already in progress is left to finish. */
+    public void stop() {
+        enabled = false;
+        captureThread.shutdown();
     }
 
     /** Old call style still works; the heading is no longer needed. */

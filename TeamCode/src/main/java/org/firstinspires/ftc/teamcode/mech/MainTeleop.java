@@ -234,7 +234,7 @@ public class MainTeleop extends LinearOpMode {
         launcherTargetTicksPerSec = 0.0;
 
         String prefix = "LM2_" + new SimpleDateFormat("MMdd_HHmmss", Locale.US).format(new Date());
-        snaps = new SnapshotCollector(limelight, prefix, FL, FR, BL, FR);
+        snaps = new SnapshotCollector(limelight, prefix, FL, FR, BL, BR);
 
 
         // main loop
@@ -412,7 +412,6 @@ public class MainTeleop extends LinearOpMode {
             telemetry.addData("Drive power", "%.2f", snaps.getDrivePower());
             telemetry.addData("Last try", snaps.getLastTry());
             telemetry.addData("Snapshots", snaps.getCount());
-            telemetry.update();
 
             telemetry.addData("tagMemory", hasLastTagField ? "YES" : "NO");
             if (hasLastTagField) {
@@ -439,6 +438,8 @@ public class MainTeleop extends LinearOpMode {
 
             idle();
         }
+
+        snaps.stop();
     }
 
     // Builds the order array,
