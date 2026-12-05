@@ -23,11 +23,14 @@ import org.firstinspires.ftc.teamcode.mech.movement.movement;
 import org.firstinspires.ftc.teamcode.mech.control.CustomPIDF;
 import org.firstinspires.ftc.teamcode.mech.control.ChassisAimController;
 
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Collections;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 
 @TeleOp
@@ -35,7 +38,7 @@ public class MainTeleop extends LinearOpMode {
 
     // Hardware maps
     private movement drive;
-    private DcMotorEx backIntake, middleIntake, frontIntake, launcher;
+    private DcMotorEx backIntake, middleIntake, frontIntake, launcher, FR, FL, BR, BL;
 
     //z Ball tracking
     private final List<String> ballcols = new ArrayList<>();
@@ -139,6 +142,7 @@ public class MainTeleop extends LinearOpMode {
     private boolean hasLastTagField = false;
     private double lastTagFieldX = 0.0;
     private double lastTagFieldY = 0.0;
+    private SnapshotCollector snaps;
 
 
     // Helpers
@@ -167,6 +171,10 @@ public class MainTeleop extends LinearOpMode {
         backIntake = hardwareMap.get(DcMotorEx.class, "backIntake");
         middleIntake = hardwareMap.get(DcMotorEx.class, "middleIntake");
         frontIntake = hardwareMap.get(DcMotorEx.class, "frontIntake");
+        FR = hardwareMap.get(DcMotorEx.class, "FR");
+        FL = hardwareMap.get(DcMotorEx.class, "FL");
+        BR = hardwareMap.get(DcMotorEx.class, "BR");
+        BL = hardwareMap.get(DcMotorEx.class, "BL");
 
 
         launcher.setDirection(DcMotorEx.Direction.REVERSE);
@@ -224,6 +232,9 @@ public class MainTeleop extends LinearOpMode {
         launcherLoopTimer.reset();
         launcherControlEnabled = false;
         launcherTargetTicksPerSec = 0.0;
+
+        String prefix = "LM2_" + new SimpleDateFormat("MMdd_HHmmss", Locale.US).format(new Date());
+        snaps = new SnapshotCollector(limelight, prefix, FL, FR, BL, FR);
 
 
         // main loop
@@ -395,6 +406,13 @@ public class MainTeleop extends LinearOpMode {
                 telemetry.addData("trackMode", tagSeen ? "VISION" : (memoryTrackingActive ? "MEMORY" : "NONE"));
                 telemetry.addData("aimFrozen", aim.isFrozen() ? "YES" : "NO");
             }
+
+            snaps.update(Double.NaN);
+            telemetry.addData("LL connected", limelight.isConnected());
+            telemetry.addData("Drive power", "%.2f", snaps.getDrivePower());
+            telemetry.addData("Last try", snaps.getLastTry());
+            telemetry.addData("Snapshots", snaps.getCount());
+            telemetry.update();
 
             telemetry.addData("tagMemory", hasLastTagField ? "YES" : "NO");
             if (hasLastTagField) {
